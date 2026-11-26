@@ -73,7 +73,13 @@ function readJson(req, res, done) {
 
 const server = http.createServer((req, res) => {
   // Ignore any query string (chat apps add tracking parameters to shared links).
-  const url = req.url.split('?')[0];
+  const [url, query = ''] = req.url.split('?');
+
+  // Pages loaded before the app was last updated must reload before they read or write data,
+  // otherwise an old page can overwrite newer data (or its own saved copy) with a stale list.
+  if (url.startsWith('/api/') && !/(^|&)v=2(&|$)/.test(query)) {
+    return sendJson(res, 409, { error: 'reload', message: 'This page is out of date. Reload it.' });
+  }
 
   // --- API: read whole state ---
   if (url === '/api/state' && req.method === 'GET') {

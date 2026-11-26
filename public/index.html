@@ -919,7 +919,7 @@ async function doSave() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   saving = true; renderStatus('Saving…');
   try {
-    const r = await fetch('/api/state', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state) });
+    const r = await fetch('/api/state?v=2', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state) });
     if (!r.ok) throw 0;
     const j = await r.json(); localRev = j.rev || localRev; dirty = false; renderStatus('');
   } catch(e) { dirty = true; renderStatus("Offline — changes are kept on this device and sync when you're back online."); }
@@ -930,19 +930,21 @@ async function saveRates(rates) {
   saveLocal();
   if (!apiAvailable) return;
   try {
-    const r = await fetch('/api/rates', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(rates) });
+    const r = await fetch('/api/rates?v=2', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(rates) });
     if (!r.ok) return;
     const j = await r.json();
     if (j.rev === localRev + 1) localRev = j.rev;     // nothing else changed meanwhile, so no refresh needed
   } catch(e){}
 }
+const ledgerKey = s => JSON.stringify([s.people||[], s.expenses||[], s.payments||[]]);
+function keepBackup(copy) { try { localStorage.setItem(LS_KEY + '.backup', JSON.stringify(copy)); } catch(e){} }
 const isEmptyState = s => !s || !((s.people||[]).length || (s.expenses||[]).length || (s.payments||[]).length);
 function applyServer(s) { const mine = state.rates; state = normalize(s); state.rates = Object.assign({}, mine, state.rates); localRev = s.rev || 0; }
 async function poll() {
   if (!apiAvailable || saving || saveTimer || document.hidden) return;
   if (dirty) { doSave(); return; }
   try {
-    const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) return;
+    const r = await fetch('/api/state?v=2', { cache:'no-store' }); if (!r.ok) return;
     const s = await r.json();
     if (saving || saveTimer || dirty) return;         // an edit landed while we were asking; let it save first
     if ((s.rev||0) < localRev && isEmptyState(s) && !isEmptyState(state)) {   // the server lost its data (e.g. a redeploy): put ours back
@@ -954,7 +956,7 @@ async function poll() {
 async function init() {
   let restore = false;
   try {
-    const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) throw 0;
+    const r = await fetch('/api/state?v=2', { cache:'no-store' }); if (!r.ok) throw 0;
     const s = await r.json(), mine = loadLocal(); apiAvailable = true;
     // An empty server while this device still holds data means the server lost it (a redeploy without a volume).
     // A brand-new data file (rev 0) is restored automatically; otherwise ask, since someone may have cleared it on purpose.
@@ -962,7 +964,16 @@ async function init() {
       const n = normalize(mine);
       restore = !(s.rev > 0) || confirm(`The shared data is empty, but this device still has a copy (${n.people.length} people, ${n.expenses.length} transactions, ${n.payments.length} payments).\n\nRestore it for everyone?`);
       if (restore) { state = n; localRev = s.rev || 0; }
-      else { try { localStorage.setItem(LS_KEY + '.backup', JSON.stringify(mine)); } catch(e){} }
+      else keepBackup(mine);
+    } else if (!isEmptyState(mine) && ledgerKey(normalize(JSON.parse(JSON.stringify(mine)))) !== ledgerKey(normalize(JSON.parse(JSON.stringify(s))))) {
+      // This device holds a different list than the server (e.g. entries made while the server was being reset).
+      // Never overwrite it silently: ask, and keep it as a backup either way.
+      const n = normalize(mine), count = x => `${x.people.length} people, ${x.expenses.length} transactions, ${x.payments.length} payments`;
+      keepBackup(mine);
+      if (!confirm(`This device has its own saved copy of the list, different from the shared one.\n\nShared list: ${count(normalize(JSON.parse(JSON.stringify(s))))}\nThis device: ${count(n)}\n\nOK = keep the shared list.\nCancel = I want this device's copy instead.`)
+          && confirm("Replace the shared list for EVERYONE with this device's copy?")) {
+        restore = true; state = n; state.rates = Object.assign({}, s.rates, n.rates); localRev = s.rev || 0;
+      }
     }
     if (!restore) { applyServer(s); saveLocal(); }    // every device that opens the link keeps a copy
   }
