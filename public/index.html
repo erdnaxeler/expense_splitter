@@ -2,165 +2,280 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f4f5f7">
 <title>Expense Splitter</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  :root { --indigo:#6366f1; --indigo-d:#4f46e5; --green:#047857; --red:#b91c1c; }
-  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f4f5f7; color:#1a1a2e; padding:16px; line-height:1.4; -webkit-text-size-adjust:100%; }
+  :root { --indigo:#6366f1; --indigo-d:#4f46e5; --green:#047857; --red:#b91c1c; --line:#d5d5df; --soft:#ececf0; --mut:#6b6b7b; --ink:#1a1a2e; --tap:44px; }
+  [hidden] { display:none !important; }
+
+  /* touch-action:manipulation removes the double-tap zoom (pinch zoom still works);
+     every form control is 16px so iOS never zooms in when one is focused. */
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipulation; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f4f5f7; color:var(--ink); line-height:1.4; overflow-wrap:break-word;
+    padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
   .container { max-width:900px; margin:0 auto; }
-  h1 { font-size:22px; margin-bottom:2px; }
-  .sub { color:#666; font-size:13.5px; margin-bottom:14px; }
-  .topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-  .status { font-size:12.5px; color:#888; margin-left:auto; }
-  .status b { color:var(--green); }
+  h1 { font-size:21px; line-height:1.2; }
+  .sub { color:var(--mut); font-size:14px; margin:4px 0 14px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .topbar .btn { flex:1 1 auto; }
+  .status { flex:1 1 100%; font-size:13px; color:var(--mut); min-height:18px; }
 
-  .card { background:#fff; border-radius:10px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
-  h2 { font-size:16px; margin-bottom:6px; color:#2d2d44; }
-  h2 .tag { font-size:12px; font-weight:500; color:#888; }
-  .hint { font-size:12.5px; color:#888; margin-bottom:12px; }
+  .card { background:#fff; border-radius:14px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:14px; }
+  .card-head { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; margin-bottom:10px; }
+  h2 { font-size:17px; color:#2d2d44; margin-bottom:8px; }
+  .card-head h2 { margin:0; }
+  h2 .tag { display:block; font-size:13px; font-weight:500; color:var(--mut); }
+  .hint { font-size:13.5px; color:var(--mut); margin-bottom:12px; }
+  .muted { color:var(--mut); }
+  .empty { color:var(--mut); font-size:15px; padding:8px 0; }
 
-  .btn { background:var(--indigo); color:#fff; border:none; padding:8px 13px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
-  .btn:hover { background:var(--indigo-d); }
-  .btn.sm { padding:6px 10px; font-size:12px; }
-  .btn.del { background:#f3f4f6; color:var(--red); padding:6px 9px; }
-  .btn.del:hover { background:#fee2e2; }
-  .btn.ghost { background:#fff; color:#555; border:1px solid #d8d8e0; }
-  .btn.ghost:hover { background:#f3f4f6; }
-  .btn.green { background:var(--green); } .btn.green:hover { background:#036847; }
+  /* buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:var(--tap); padding:0 16px; border:1px solid transparent; border-radius:10px;
+    background:var(--indigo); color:#fff; font-family:inherit; font-size:15px; font-weight:600; line-height:1.2; cursor:pointer; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  .btn:active { background:var(--indigo-d); }
+  .btn.ghost { background:#fff; color:#44445a; border-color:var(--line); }
+  .btn.ghost:active { background:#f3f4f6; }
+  .btn.green { background:var(--green); } .btn.green:active { background:#036847; }
+  .icon-btn { flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); border:none; border-radius:10px;
+    background:#f3f4f6; color:var(--red); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .icon-btn:active { background:#fee2e2; }
+  .link { background:none; border:none; color:var(--indigo-d); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; padding:6px 4px; margin:-6px 0; }
+  @media (hover:hover) {
+    .btn:hover { background:var(--indigo-d); } .btn.ghost:hover { background:#f3f4f6; } .btn.green:hover { background:#036847; } .icon-btn:hover { background:#fee2e2; }
+  }
+  .btn:focus-visible,.icon-btn:focus-visible,.mini:focus-visible,.seg button:focus-visible,summary:focus-visible,.link:focus-visible { outline:3px solid rgba(99,102,241,.45); outline-offset:2px; }
 
-  input,select { font-family:inherit; }
-  .txt { padding:7px 9px; border:1px solid #d8d8e0; border-radius:6px; font-size:16px; }
-  .txt:focus { outline:none; border-color:var(--indigo); }
+  /* form controls */
+  input,select,button { font-family:inherit; }
+  .field { display:block; width:100%; min-width:0; min-height:var(--tap); padding:9px 12px; border:1px solid var(--line); border-radius:10px; background-color:#fff; color:inherit;
+    font-size:16px; line-height:1.25; -webkit-appearance:none; appearance:none; }
+  .field::placeholder { color:#9a9aa8; }
+  .field:focus { outline:none; border-color:var(--indigo); box-shadow:0 0 0 3px rgba(99,102,241,.18); }
+  .field.num { text-align:right; font-variant-numeric:tabular-nums; padding-left:10px; padding-right:10px; }
+  .field.ctr { text-align:center; padding-left:6px; padding-right:6px; }
+  select.field { padding-right:32px; text-overflow:ellipsis; cursor:pointer; background-repeat:no-repeat; background-position:right 11px center; background-size:12px 8px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b6b7b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  input[type=date].field { text-align:left; }
+  input[type=date].field::-webkit-date-and-time-value { text-align:left; }
+  .datebox { position:relative; display:block; min-width:0; }
+  .datebox .ph { display:none; position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#9a9aa8; font-size:16px; pointer-events:none; }
+  .datebox.blank .ph { display:block; }
+  .datebox.blank:focus-within .ph { display:none; }
+  .datebox.blank input:not(:focus) { color:transparent; }
 
   /* people */
-  .person-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #f0f0f0; }
-  .person-row:last-child { border-bottom:none; }
-  .person-row .nm { flex:1; border:1px solid transparent; background:transparent; padding:6px; border-radius:5px; font-size:16px; }
-  .person-row .nm:hover { border-color:#e4e4ec; } .person-row .nm:focus { outline:none; border-color:var(--indigo); background:#fff; }
-  .wlabel { font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:#999; font-weight:700; }
-  .wt { width:66px; padding:6px; border:1px solid #d8d8e0; border-radius:6px; font-size:16px; text-align:center; }
-  .wt:focus { outline:none; border-color:var(--indigo); }
-  .addline { display:flex; gap:8px; margin-top:10px; align-items:center; }
-  .addline .txt { flex:1; }
-  .tools { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px dashed #e4e4ec; font-size:13px; color:#555; }
-  .tools select { padding:6px 8px; border:1px solid #d8d8e0; border-radius:6px; font-size:14px; }
-  .muted { color:#999; }
+  .cols,.person-row { display:grid; grid-template-columns:minmax(0,1fr) 72px 60px; gap:8px; align-items:center; }
+  .cols { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); font-weight:700; padding:0 2px 5px; }
+  .cols span:nth-child(2) { text-align:center; }
+  .person-row { margin-bottom:8px; }
+  .person-row .icon-btn { justify-self:end; }
+  .person-row.add { margin:12px 0 0; padding-top:12px; border-top:1px dashed var(--soft); }
+  .person-row.add .btn { padding:0; width:100%; }
+
+  details.more { margin-top:10px; border-top:1px dashed var(--soft); }
+  summary { display:flex; align-items:center; gap:8px; min-height:var(--tap); cursor:pointer; color:var(--indigo-d); font-weight:600; font-size:15px; list-style:none;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"▸"; display:inline-block; width:12px; }
+  details[open] > summary::before { content:"▾"; }
+  .tool { padding:4px 0 12px; }
+  .tool-title { font-size:14px; font-weight:600; margin-bottom:8px; }
+  .tool-title .muted { font-weight:400; }
+  .tool-row { display:grid; gap:8px; align-items:center; }
+  .tool-row.merge { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .tool-row.merge .btn { grid-column:1/-1; }
+  .tool-row.split { grid-template-columns:minmax(0,1fr) auto; }
+  .join { flex:none; color:var(--mut); font-weight:700; text-align:center; }
 
   /* expenses */
-  .exp-card { border:1px solid #ececf0; border-radius:9px; padding:12px; margin-bottom:12px; }
-  .exp-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
-  .exp-head .date { width:120px; } .exp-head .desc { flex:1; min-width:130px; } .exp-head .amount { width:104px; text-align:right; font-variant-numeric:tabular-nums; }
-  .exp-head .paidby { width:150px; padding:7px 9px; border:1px solid #d8d8e0; border-radius:6px; font-size:16px; background:#fff; }
-  .side-label { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#999; font-weight:700; margin:8px 0 4px; display:flex; gap:10px; align-items:center; }
-  .side-label .mini { font-size:11px; color:var(--indigo); cursor:pointer; font-weight:600; text-transform:none; letter-spacing:0; }
-  .chks { display:flex; flex-wrap:wrap; gap:6px; }
-  .pchk { display:inline-flex; align-items:center; gap:5px; background:#f6f7fb; border:1px solid #e4e4ec; border-radius:8px; padding:5px 9px; font-size:13.5px; }
-  .pchk.on { background:#eef2ff; border-color:#dbe0ff; }
-  .pchk input[type=checkbox] { width:16px; height:16px; cursor:pointer; }
-  .pchk .wx { color:var(--indigo); font-weight:700; font-size:12px; }
-  .pshare { font-size:11px; color:#999; margin-left:2px; }
+  .exp-card { border:1px solid var(--soft); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .exp-head { display:grid; gap:8px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"desc desc" "money money" "date by"; }
+  .a-desc { grid-area:desc; display:flex; gap:8px; min-width:0; }
+  .a-money { grid-area:money; display:flex; gap:8px; min-width:0; }
+  .a-money .cur { flex:0 0 92px; width:92px; }
+  .exp-head .datebox { grid-area:date; } .exp-head .by { grid-area:by; } .exp-head .add-btn { grid-area:add; }
+  .exp-form { border:1px dashed #cfd3f5; background:#fafaff; border-radius:12px; padding:12px; }
+  .exp-form .exp-head { grid-template-areas:"desc desc" "money money" "date by" "add add"; }
+  .form-title { flex:1 1 100%; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); font-weight:700; margin-bottom:8px; }
+  .fx { font-size:13px; color:var(--mut); margin-top:8px; font-variant-numeric:tabular-nums; }
+  .fx:empty { display:none; }
+  .fx b { color:#2d2d44; }
+  .warn-t { color:#8a6200; }
+  .side-label { display:flex; align-items:center; gap:6px; margin:12px 0 8px; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); font-weight:700; }
+  .mini { min-height:32px; padding:0 14px; border:none; border-radius:999px; background:#eef2ff; color:var(--indigo-d); font-size:13px; font-weight:600; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
+  .side-label .mini:first-of-type { margin-left:auto; }
+  .chks { display:flex; flex-wrap:wrap; gap:8px; }
+  .pchk { display:inline-flex; align-items:center; gap:8px; min-height:40px; max-width:100%; padding:6px 13px 6px 11px; border:1px solid #e4e4ec; border-radius:999px; background:#f6f7fb;
+    font-size:15px; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .pchk.on { background:#eef2ff; border-color:#c7d0ff; }
+  .pchk input { flex:none; width:18px; height:18px; accent-color:var(--indigo); cursor:pointer; }
+  .pchk .wx { color:var(--indigo-d); font-weight:700; font-size:13px; }
+  .pshare { font-size:13px; color:var(--mut); font-variant-numeric:tabular-nums; }
 
-  table { width:100%; border-collapse:collapse; font-size:13.5px; }
-  th { text-align:left; padding:7px 8px; border-bottom:2px solid #eee; font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#999; }
-  td { padding:5px 8px; border-bottom:1px solid #f0f0f0; }
-  td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; }
-  .cellinput,.cellselect { width:100%; border:1px solid transparent; background:transparent; padding:6px; border-radius:5px; font-size:16px; }
-  .cellinput:focus,.cellselect:focus { outline:none; border-color:var(--indigo); background:#fff; }
-  .cellinput.amt { text-align:right; }
-  .addrow td { background:#fbfbfd; } .addrow .cellinput,.addrow .cellselect { border-color:#e4e4ec; background:#fff; }
+  /* payments */
+  .pay-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 0; border-bottom:1px solid var(--soft); }
+  .pay-who { flex:1 1 100%; display:flex; gap:8px; align-items:center; min-width:0; }
+  .pay-who .field { flex:1 1 0; }
+  .pay-row .amt { flex:1 1 76px; width:auto; }
+  .pay-row .cur { flex:0 0 84px; width:84px; }
+  .pay-row .datebox { flex:1 1 128px; }
+  .pay-row .fx { flex:1 1 100%; margin-top:0; }
+  .pay-row.add { border:1px dashed #cfd3f5; background:#fafaff; border-radius:12px; padding:12px; margin-top:12px; }
+  .pay-row.add .form-title { margin-bottom:0; }
+  .pay-row.add .btn { flex:1 1 100%; }
 
-  .settle-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border-radius:8px; margin-bottom:8px; font-size:15px; background:#f8f8fc; }
+  /* results */
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+  .seg button { min-height:38px; min-width:74px; padding:0 12px; border:none; background:none; color:#44445a; font-size:14px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:var(--indigo); color:#fff; }
+  .settle-in { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--mut); }
+  .settle-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:10px; margin-bottom:8px; font-size:16px; background:#f8f8fc; }
+  .settle-row .who { min-width:0; overflow-wrap:anywhere; }
   .settle-row .from { color:var(--red); font-weight:600; } .settle-row .to { color:var(--green); font-weight:600; }
-  .settle-row .amt { background:#fff; padding:6px 12px; border-radius:6px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .settle-row .amt { flex:none; background:#fff; padding:6px 12px; border-radius:8px; font-weight:700; font-variant-numeric:tabular-nums; }
   .allset { color:var(--green); font-weight:600; }
-  .warn { background:#fff3cd; border:1px solid #ffe08a; color:#7a5b00; padding:8px 12px; border-radius:8px; font-size:13px; margin-bottom:10px; }
-  .empty { color:#999; font-size:14px; padding:8px 0; }
-  .bal td.pos { color:var(--green); font-weight:600; } .bal td.neg { color:var(--red); font-weight:600; } .bal td.zero { color:#999; }
-  details { margin-top:8px; } summary { cursor:pointer; font-size:13px; color:var(--indigo); font-weight:600; }
-  .mathblock { font-size:12.5px; color:#555; padding:10px 0 4px; font-variant-numeric:tabular-nums; }
-  .mathblock .line { padding:3px 0; } .mathblock .hd { font-weight:700; color:#333; margin-top:8px; }
-  .table-wrap { width:100%; overflow-x:auto; }
+  .warn { background:#fff3cd; border:1px solid #ffe08a; color:#6b4f00; padding:10px 12px; border-radius:10px; font-size:14px; margin-bottom:10px; }
+  .warn div + div { margin-top:4px; }
 
-  @media (max-width:640px) {
-    body { padding:8px; } h1 { font-size:19px; } .card,.exp-card { padding:11px; } .status { margin-left:0; flex-basis:100%; }
-    .exp-head .date { width:100%; } .exp-head .desc { flex:1 1 55%; } .exp-head .amount { flex:1 1 40%; width:auto; } .exp-head .paidby { flex:1 1 100%; width:auto; }
-    .table-wrap { overflow-x:visible; }
-    table,tbody,tfoot { display:block; width:100%; } thead { display:none; }
-    tr.payrow,tr.addrow { display:flex; flex-wrap:wrap; gap:5px; border:1px solid #ececf0; border-radius:8px; padding:6px; margin-bottom:6px; }
-    tr.payrow td,tr.addrow td { display:block; border:none; padding:0; }
-    tr.payrow td[data-l=from],tr.addrow td[data-l=from]{ flex:1 1 30%; } tr.payrow td[data-l=to],tr.addrow td[data-l=to]{ flex:1 1 30%; }
-    tr.payrow td[data-l=amt],tr.addrow td[data-l=amt]{ flex:1 1 22%; } tr.payrow td[data-l=del]{ margin-left:auto; } tr.addrow td[data-l=add]{ flex:1 1 100%; } tr.addrow td[data-l=add] .btn{ width:100%; }
-    tr.balrow { display:grid; grid-template-columns:1fr 1fr; gap:1px 12px; border:1px solid #ececf0; border-radius:8px; padding:8px 10px; margin-bottom:8px; }
-    tr.balrow td { display:flex; justify-content:space-between; border:none; padding:2px 0; font-size:13px; }
-    tr.balrow td::before { content:attr(data-l); color:#999; font-weight:600; font-size:11px; }
-    tr.balrow td[data-l=Person]{ grid-column:1/-1; font-size:15px; } tr.balrow td[data-l=Person]::before{content:"";} tr.balrow td[data-l=Status]{ grid-column:1/-1; }
+  .table-wrap { width:100%; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; }
+  th { text-align:left; padding:8px; border-bottom:2px solid #eee; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--mut); }
+  td { padding:9px 8px; border-bottom:1px solid #f0f0f0; }
+  td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bal td.pos { color:var(--green); font-weight:600; } .bal td.neg { color:var(--red); font-weight:600; } .bal td.zero { color:var(--mut); }
+  .mathblock { font-size:13px; color:#555; padding:4px 0; font-variant-numeric:tabular-nums; }
+  .mathblock .line { padding:3px 0; } .mathblock .hd { font-weight:700; color:#333; margin-top:8px; }
+
+  /* quick "add expense" shortcut on phones */
+  .fab { display:none; }
+
+  @media (max-width:759px) {
+    .table-wrap { overflow:visible; }
+    table.bal,table.bal tbody { display:block; width:100%; } table.bal thead { display:none; }
+    tr.balrow { display:grid; grid-template-columns:1fr 1fr; gap:2px 16px; border:1px solid var(--soft); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+    tr.balrow td { display:flex; justify-content:space-between; align-items:baseline; gap:8px; border:none; padding:3px 0; }
+    tr.balrow td::before { content:attr(data-l); color:var(--mut); font-weight:600; font-size:12px; }
+    tr.balrow td[data-l=Person] { grid-column:1/-1; justify-content:flex-start; font-size:16px; }
+    tr.balrow td[data-l=Person]::before { content:none; }
+    tr.balrow td[data-l=Status] { grid-column:1/-1; }
+    .fab { display:inline-flex; align-items:center; gap:6px; position:fixed; z-index:5; right:max(14px,env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom));
+      min-height:50px; padding:0 18px; border:none; border-radius:999px; background:var(--indigo); color:#fff; font-size:16px; font-weight:700; cursor:pointer;
+      box-shadow:0 6px 18px rgba(79,70,229,.4); transition:opacity .15s, transform .15s; -webkit-tap-highlight-color:transparent; }
+    .fab:active { background:var(--indigo-d); }
+    body.form-in-view .fab, body.typing .fab { opacity:0; transform:translateY(10px); pointer-events:none; }
+  }
+
+  @media (min-width:760px) {
+    body { padding:24px 16px; }
+    h1 { font-size:23px; }
+    .card { padding:18px; }
+    .topbar .btn { flex:none; }
+    .status { flex:none; margin-left:auto; }
+    h2 .tag { display:inline; }
+    h2 .tag::before { content:"— "; }
+    .tool-row.merge { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto; }
+    .tool-row.merge .btn { grid-column:auto; }
+    .exp-head { grid-template-columns:150px minmax(0,1fr) 210px 170px var(--tap); grid-template-areas:"date desc money by del"; }
+    .a-desc { display:contents; }
+    .a-desc .desc { grid-area:desc; } .a-desc .del { grid-area:del; }
+    .exp-form .exp-head { grid-template-columns:150px minmax(0,1fr) 210px 170px auto; grid-template-areas:"date desc money by add"; }
+    .pay-who { display:contents; }
+    .pay-row .form-title { order:0; }
+    .pay-row .datebox { order:1; flex:0 0 150px; }
+    .pay-row .from,.pay-row .join,.pay-row .to { order:2; }
+    .pay-row .amt { order:3; flex:0 0 120px; }
+    .pay-row .cur { order:4; flex:0 0 92px; width:92px; }
+    .pay-row .del { order:5; }
+    .pay-row.add .btn { order:5; flex:0 0 auto; }
+    .pay-row .fx { order:6; }
   }
 </style>
 </head>
 <body>
 <div class="container">
   <h1>💶 Expense Splitter</h1>
-  <div class="sub">Add people, give each a weight, and expenses split by weight among whoever's ticked. Prices in euros.</div>
+  <p class="sub">Add people, give each a weight, and expenses split by weight among whoever's ticked. Log amounts in EUR or USD — they're converted at the ECB rate for the day of each expense.</p>
 
   <noscript><div class="warn"><b>Open this in a web browser.</b> This app needs JavaScript.</div></noscript>
 
   <div class="topbar">
-    <button class="btn green" onclick="copyLink()">🔗 Copy share link</button>
-    <button class="btn ghost" onclick="resetAll()">Clear everything</button>
-    <span class="status" id="status"></span>
+    <button type="button" class="btn green" data-act="copyLink">🔗 Copy share link</button>
+    <button type="button" class="btn ghost" data-act="resetAll">Clear everything</button>
+    <span class="status" id="status" role="status"></span>
   </div>
 
-  <div class="card">
+  <section class="card">
     <h2>People</h2>
-    <div class="hint">Weight = how many shares this person counts as. Normal person = <b>1</b>. A couple sharing one wallet = <b>2</b>. Edit any weight directly.</div>
+    <p class="hint">Weight = how many shares this person counts as. Normal person = <b>1</b>. A couple sharing one wallet = <b>2</b>. Edit any weight directly.</p>
+    <div class="cols" id="peopleCols" aria-hidden="true" hidden><span>Name</span><span>Weight</span><span></span></div>
     <div id="peopleList"></div>
-    <div class="addline">
-      <input class="txt" id="newPerson" placeholder="Add a name" onkeydown="if(event.key==='Enter')addPerson()">
-      <span class="wlabel">weight</span>
-      <input class="wt" id="newWeight" type="number" min="0" step="0.5" value="1">
-      <button class="btn" onclick="addPerson()">Add</button>
-    </div>
-    <div class="tools" id="mergeTools"></div>
-    <div class="tools" id="splitTools"></div>
-  </div>
+    <form class="person-row add" data-form="addPerson">
+      <input class="field" id="newPerson" placeholder="Add a name" aria-label="New person's name" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <input class="field ctr" id="newWeight" inputmode="decimal" value="1" aria-label="Weight" autocomplete="off" enterkeyhint="done">
+      <button type="submit" class="btn">Add</button>
+    </form>
+    <details class="more">
+      <summary>Merge or split people</summary>
+      <div id="tools"></div>
+    </details>
+  </section>
 
-  <div class="card">
+  <section class="card">
     <h2>Expenses</h2>
     <div id="expenses"></div>
-    <div class="addline">
-      <input class="txt" id="newExpDesc" placeholder="What was it? (e.g. Groceries)" style="flex:1">
-      <input class="txt" id="newExpAmount" type="number" step="0.01" min="0" placeholder="€ amount" style="width:120px">
-      <button class="btn" onclick="addExpense()">Add expense</button>
-    </div>
-  </div>
+    <form class="exp-form" id="expForm" data-form="addExpense">
+      <div class="form-title">New expense</div>
+      <div class="exp-head">
+        <div class="a-desc">
+          <input class="field desc" id="newExpDesc" placeholder="What was it? (e.g. Groceries)" aria-label="Description" required autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
+        </div>
+        <div class="a-money">
+          <input class="field num" id="newExpAmount" inputmode="decimal" placeholder="Amount" aria-label="Amount" required data-pos autocomplete="off" enterkeyhint="done">
+          <select class="field cur" id="newExpCur" aria-label="Currency"></select>
+        </div>
+        <label class="datebox"><span class="ph">Date</span><input class="field" type="date" id="newExpDate" aria-label="Date"></label>
+        <select class="field by" id="newExpBy" aria-label="Paid by"></select>
+        <button type="submit" class="btn add-btn">Add expense</button>
+      </div>
+    </form>
+  </section>
 
-  <div class="card">
-    <h2>Payments already made <span class="tag">— subtracted from what people owe</span></h2>
-    <div class="table-wrap">
-    <table>
-      <thead><tr><th>From</th><th>To</th><th class="num">Amount</th><th></th></tr></thead>
-      <tbody id="paymentsBody"></tbody>
-      <tfoot>
-        <tr class="addrow">
-          <td data-l="from"><select class="cellselect" id="payFrom"></select></td>
-          <td data-l="to"><select class="cellselect" id="payTo"></select></td>
-          <td class="num" data-l="amt"><input class="cellinput amt" type="number" id="payAmt" step="0.01" min="0" placeholder="0.00"></td>
-          <td data-l="add"><button class="btn sm" onclick="addPayment()">Add</button></td>
-        </tr>
-      </tfoot>
-    </table>
-    </div>
-  </div>
+  <section class="card">
+    <h2>Payments already made <span class="tag">subtracted from what people owe</span></h2>
+    <div id="payments"></div>
+    <form class="pay-row add" data-form="addPayment">
+      <div class="form-title">Record a payment</div>
+      <div class="pay-who">
+        <select class="field from" id="payFrom" aria-label="Paid from" required></select>
+        <span class="join" aria-hidden="true">→</span>
+        <select class="field to" id="payTo" aria-label="Paid to" required></select>
+      </div>
+      <input class="field num amt" id="payAmt" inputmode="decimal" placeholder="Amount" aria-label="Amount" required data-pos autocomplete="off" enterkeyhint="done">
+      <select class="field cur" id="payCur" aria-label="Currency it was paid in"></select>
+      <label class="datebox"><span class="ph">Date</span><input class="field" type="date" id="payDate" aria-label="Date of payment"></label>
+      <button type="submit" class="btn">Add payment</button>
+    </form>
+  </section>
 
-  <div class="card">
-    <h2>Who owes whom</h2>
+  <section class="card">
+    <div class="card-head">
+      <h2>Who owes whom</h2>
+      <div class="settle-in"><span>Settle up in</span><div class="seg" id="curSeg" role="group" aria-label="Settle up in"></div></div>
+    </div>
     <div id="issues"></div>
     <div id="settlements"></div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>Balance per person</h2>
+  <section class="card">
+    <h2>Balance per person <span class="tag" id="balCur"></span></h2>
     <div class="table-wrap">
     <table class="bal">
       <thead><tr><th>Person</th><th class="num">Paid</th><th class="num">Owes</th><th class="num">Payments</th><th class="num">Net</th><th>Status</th></tr></thead>
@@ -168,49 +283,184 @@
     </table>
     </div>
     <details><summary>Show full calculation</summary><div class="mathblock" id="mathblock"></div></details>
-  </div>
+  </section>
 </div>
 
+<button type="button" class="fab" data-act="jumpAdd" aria-label="Add an expense">＋ Expense</button>
+
 <script>
-const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
 const r2 = n => Math.round((Number(n)||0)*100)/100;
-const eur = n => '€' + r2(n).toFixed(2);
 const wnum = w => { const v = Number(w); return isFinite(v) && v>=0 ? v : 1; };
 const LS_KEY = 'expenseSplitter.selfhost.v3';
+const TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 
-let state = { people: [], expenses: [], payments: [] };
+/* ---------- currencies ----------
+   To add a currency later, add it here (and to CURRENCIES in server.js). Rates are the ECB's daily
+   reference rates, quoted per 1 EUR, fetched for the date of each entry and stored with the data. */
+const CUR = { EUR: { sym: '€' }, USD: { sym: '$' } };
+const CODES = Object.keys(CUR);
+const RATE_BASE = 'EUR';
+const RATE_SYMS = CODES.filter(c => c !== RATE_BASE);
+const rateUrl = day => `https://api.frankfurter.dev/v1/${day}?base=${RATE_BASE}&symbols=${RATE_SYMS.join(',')}`;
+const isCur = c => Object.prototype.hasOwnProperty.call(CUR, c);
+const money = (n, c) => (CUR[c] ? CUR[c].sym : '') + r2(n).toFixed(2);
+
+/* amounts are typed on a decimal keypad, which gives "," in many locales */
+function num(v) {
+  let s = String(v==null?'':v).trim().replace(/[\s€$']/g, '');
+  if (!s) return NaN;
+  const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+  if (c>-1 && d>-1) s = c>d ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,'');
+  else if (c>-1) s = s.replace(',','.');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+
+/* ---------- dates (always YYYY-MM-DD) ---------- */
+const pad = n => String(n).padStart(2,'0');
+const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const todayISO = () => isoOf(new Date());
+const isISO = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'') && !isNaN(Date.parse(s + 'T00:00:00'));
+const dateOf = iso => { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (iso, n) => { const d = dateOf(iso); d.setDate(d.getDate()+n); return isoOf(d); };
+const niceDate = iso => dateOf(iso).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
+/* dates used to be free text: keep what's unambiguous, show the rest as a note until a real date is picked */
+function fixDate(x) {
+  const s = String(x.date||'').trim();
+  if (!s || isISO(s)) { x.date = s; return; }
+  x.date = '';
+  const m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+  if (m) {
+    const a = +m[1], b = +m[2]; let day = 0, mon = 0;
+    if (a>12 && b<=12) { day=a; mon=b; } else if (b>12 && a<=12) { day=b; mon=a; } else if (a===b) { day=a; mon=b; }
+    if (day && mon && day<=31) { x.date = m[3] + '-' + pad(mon) + '-' + pad(day); return; }
+  }
+  x.dateNote = s;
+}
+
+/* ---------- state ---------- */
+function normalize(s) {
+  s = s || {};
+  const st = {
+    people: Array.isArray(s.people) ? s.people : [],
+    expenses: Array.isArray(s.expenses) ? s.expenses : [],
+    payments: Array.isArray(s.payments) ? s.payments : [],
+    currency: isCur(s.currency) ? s.currency : 'EUR',          // the currency everything is settled in
+    rates: (s.rates && typeof s.rates === 'object') ? s.rates : {}   // { 'YYYY-MM-DD': { d:<ECB date used>, USD:<per 1 EUR> } }
+  };
+  st.expenses.forEach(e => { if (!isCur(e.cur)) e.cur = 'EUR'; if (!Array.isArray(e.among)) e.among = []; fixDate(e); });
+  st.payments.forEach(p => { if (!isCur(p.cur)) p.cur = 'EUR'; fixDate(p); });
+  return st;
+}
+let state = normalize();
 let apiAvailable = false, localRev = 0;
 
 const personById = id => state.people.find(p => p.id === id);
 const personName = id => { const p = personById(id); return p ? p.name : '(deleted)'; };
 const personWeight = id => { const p = personById(id); return p ? wnum(p.weight) : 0; };
 const expenseById = id => state.expenses.find(e => e.id === id);
-function personOptions(sel) {
-  return '<option value="">—</option>' + state.people.map(p => `<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.name)}</option>`).join('');
+function personOptions(sel, placeholder) {
+  return `<option value="">${esc(placeholder||'—')}</option>` + state.people.map(p => `<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.name)}</option>`).join('');
 }
+const curOptions = sel => CODES.map(c => `<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');
+
+/* ---------- exchange rates ---------- */
+const rateState = {};            // day -> 'loading' | 'failed'  (only while a rate is missing)
+const rateChecked = new Set();   // provisional days already re-checked this session
+const rateQueue = []; let rateActive = 0;
+
+/* the day whose rate an entry uses: its own date; today if it has none or is in the future */
+function rateKey(x) { const t = todayISO(); return x.date && x.date <= t ? x.date : t; }
+function rateEntry(day) { const r = state.rates[day]; return r && typeof r === 'object' && isISO(r.d) ? r : null; }
+function hasRate(day) { const r = rateEntry(day); return !!r && RATE_SYMS.every(c => Number(r[c]) > 0); }
+function fx(amount, from, to, day) {
+  if (from === to) return { ok:true, same:true, value:amount };
+  const r = rateEntry(day);
+  const f = from === RATE_BASE ? 1 : Number(r && r[from]), t = to === RATE_BASE ? 1 : Number(r && r[to]);
+  if (!(f>0) || !(t>0)) return { ok:false, day, failed: rateState[day] === 'failed' };
+  return { ok:true, value: amount / f * t, entry:r, day };
+}
+const conv = x => fx(Number(x.amount)||0, x.cur, state.currency, rateKey(x));
+const pairText = (from, to, r) => [from, to].filter(c => c !== RATE_BASE).map(c => `1 ${RATE_BASE} = ${r[c]} ${c}`).join(', ') + ` · ECB ${niceDate(r.d)}`;
+/* weekends/holidays reuse the last published rate for good; a recent day may just not be published yet */
+const isProvisional = day => { const r = rateEntry(day); return !!r && r.d < day && day >= addDays(todayISO(), -4); };
+
+function ensureRates() {
+  const days = new Set();
+  state.expenses.concat(state.payments).forEach(x => { if (x.cur !== state.currency) days.add(rateKey(x)); });
+  days.forEach(day => {
+    if (rateState[day]) return;                                   // already loading, or failed (Retry is manual)
+    const have = hasRate(day);
+    if (have && !(isProvisional(day) && !rateChecked.has(day))) return;
+    rateState[day] = 'loading'; rateChecked.add(day);
+    rateQueue.push([day, have]); pumpRates();
+  });
+}
+function pumpRates() {
+  while (rateActive < 4 && rateQueue.length) {
+    const [day, silent] = rateQueue.shift(); rateActive++;
+    const done = () => { rateActive--; pumpRates(); };
+    fetchRate(day, silent).then(done, done);
+  }
+}
+async function fetchRate(day, silent) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(rateUrl(day), { signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const entry = { d: isISO(j.date) ? j.date : day };
+    RATE_SYMS.forEach(c => { const v = Number(j.rates && j.rates[c]); if (!(v>0)) throw new Error('no ' + c + ' rate'); entry[c] = v; });
+    delete rateState[day];
+    const old = rateEntry(day);
+    if (old && old.d === entry.d && RATE_SYMS.every(c => old[c] === entry[c])) return;
+    state.rates[day] = entry;
+    saveRates({ [day]: entry });
+    render();
+  } catch (e) {
+    if (silent) delete rateState[day]; else rateState[day] = 'failed';
+    render();
+  } finally { clearTimeout(timer); }
+}
+function retryRates() { Object.keys(rateState).forEach(d => { if (rateState[d] === 'failed') delete rateState[d]; }); render(); }
 
 /* ---------- compute ---------- */
 function computeBalances() {
   const paid={}, owed={}, pay={};
   state.people.forEach(p => { paid[p.id]=0; owed[p.id]=0; pay[p.id]=0; });
-  const issues = [];
+  const issues = [], waiting = new Set(), failed = new Set(), convs = [];
+  const inBase = (x, label) => {          // amount in the settle-up currency, or null while its rate is missing
+    const c = conv(x);
+    if (!c.ok) { (c.failed ? failed : waiting).add(c.day); return null; }
+    if (!c.same) convs.push({ label, x, c });
+    return c.value;
+  };
   state.expenses.forEach(e => {
-    const amt = Number(e.amount)||0;
+    const raw = Number(e.amount)||0, name = e.desc || 'expense';
+    const hasPayer = !!e.by && paid.hasOwnProperty(e.by);
+    if (!hasPayer && raw>0) issues.push(`"${name}" has no payer.`);
     const included = (e.among||[]).filter(id => personById(id));
-    if (e.by && paid.hasOwnProperty(e.by)) paid[e.by] += amt;
-    else if (amt>0) issues.push(`"${e.desc||'expense'}" has no payer.`);
     const W = included.reduce((s,id)=>s+personWeight(id),0);
-    if (amt>0 && (included.length===0 || W<=0)) { issues.push(`"${e.desc||'expense'}" isn't split among anyone with weight.`); return; }
-    included.forEach(id => { owed[id] += amt * personWeight(id) / W; });
+    const splitOk = included.length>0 && W>0;
+    if (!splitOk && raw>0) issues.push(`"${name}" isn't split among anyone with weight.`);
+    const amt = inBase(e, name);
+    if (amt === null) return;
+    if (hasPayer) paid[e.by] += amt;
+    if (splitOk) included.forEach(id => { owed[id] += amt * personWeight(id) / W; });
   });
-  (state.payments||[]).forEach(p => {
-    if (pay.hasOwnProperty(p.from)) pay[p.from] += Number(p.amount)||0;
-    if (pay.hasOwnProperty(p.to))   pay[p.to]   -= Number(p.amount)||0;
+  state.payments.forEach(p => {
+    const amt = inBase(p, `Payment ${personName(p.from)} → ${personName(p.to)}`);
+    if (amt === null) return;
+    if (pay.hasOwnProperty(p.from)) pay[p.from] += amt;
+    if (pay.hasOwnProperty(p.to))   pay[p.to]   -= amt;
   });
   const net={};
   state.people.forEach(p => { net[p.id] = paid[p.id] - owed[p.id] + pay[p.id]; });
-  return { paid, owed, pay, net, issues };
+  return { paid, owed, pay, net, issues, waiting:[...waiting].sort(), failed:[...failed].sort(), convs };
 }
 function settle(net) {
   const D = state.people.map(p=>[p.id,net[p.id]]).filter(([,v])=>v<-0.005).sort((a,b)=>a[1]-b[1]).map(x=>[...x]);
@@ -225,35 +475,120 @@ function settle(net) {
   return out;
 }
 
+/* ---------- DOM morph ----------
+   Re-renders update the existing elements in place instead of replacing them, so the field you are in
+   keeps focus, the phone keyboard stays open and the page doesn't jump. */
+function morph(root, html) { const t = document.createElement('template'); t.innerHTML = html; syncChildren(root, t.content); }
+function sameKind(o, n) {
+  if (o.nodeType !== n.nodeType) return false;
+  if (o.nodeType !== 1) return true;
+  if (o.tagName !== n.tagName) return false;
+  if ((o.getAttribute('data-key')||'') !== (n.getAttribute('data-key')||'')) return false;
+  return o.tagName !== 'INPUT' || o.getAttribute('type') === n.getAttribute('type');
+}
+function syncChildren(oldP, newP) {
+  const keyed = new Map();
+  for (const c of oldP.children) { const k = c.getAttribute('data-key'); if (k) keyed.set(k, c); }
+  let o = oldP.firstChild, n = newP.firstChild;
+  while (n) {
+    const next = n.nextSibling;
+    const key = n.nodeType === 1 ? n.getAttribute('data-key') : null;
+    let match = null;
+    if (key) { match = keyed.get(key) || null; if (match && !sameKind(match, n)) match = null; if (match) keyed.delete(key); }
+    else if (o && sameKind(o, n)) match = o;
+    if (match) {
+      if (match === o) o = o.nextSibling; else oldP.insertBefore(match, o);
+      syncNode(match, n);
+    } else oldP.insertBefore(n, o);
+    n = next;
+  }
+  while (o) { const next = o.nextSibling; oldP.removeChild(o); o = next; }
+}
+function syncAttrs(o, n) {
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+  for (const a of [...n.attributes]) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+}
+function selectDefault(sel) { const d = [...sel.options].find(x => x.hasAttribute('selected')) || sel.options[0]; return d ? d.value : ''; }
+function syncNode(o, n) {
+  if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.tagName === 'INPUT') {
+    const nv = n.getAttribute('value') || '';
+    const changed = (o.getAttribute('value') || '') !== nv;
+    syncAttrs(o, n);
+    if (o.type === 'checkbox' || o.type === 'radio') { const c = n.hasAttribute('checked'); if (o.checked !== c) o.checked = c; }
+    else if (o.value !== nv && (o !== document.activeElement || changed)) o.value = nv;   // never wipe what is being typed
+    return;
+  }
+  if (o.tagName === 'SELECT') {
+    const keep = o.hasAttribute('data-keep') ? o.value : null;      // data-keep: the user's pick isn't in state
+    syncAttrs(o, n); syncChildren(o, n);
+    const want = keep !== null && [...o.options].some(x => x.value === keep) ? keep : selectDefault(o);
+    if (o.value !== want) o.value = want;
+    return;
+  }
+  syncAttrs(o, n); syncChildren(o, n);
+}
+function fillOptions(sel, html) { const v = sel.value; morph(sel, html); if ([...sel.options].some(x => x.value === v)) sel.value = v; }
+
 /* ---------- render ---------- */
 function render() {
-  renderStatus(); renderPeople(); renderTools(); renderExpenses(); renderPayments();
+  renderStatus(); renderPeople(); renderTools(); renderExpenses(); renderPayments(); renderForms(); renderCurrency();
   const b = computeBalances();
   renderSettlements(b); renderBalances(b); renderMath(b);
+  ensureRates();
 }
+let statusNote = '';
 function renderStatus(msg) {
-  const el = document.getElementById('status');
-  el.innerHTML = msg ? msg : (apiAvailable ? 'Saved &amp; shared live at this link.' : 'Saved on this device.');
+  if (msg !== undefined) statusNote = msg;
+  $('status').textContent = statusNote || (apiAvailable ? 'Saved & shared live at this link.' : 'Saved on this device.');
 }
 function renderPeople() {
-  const el = document.getElementById('peopleList');
-  if (!state.people.length) { el.innerHTML = '<div class="empty">No people yet — add names below.</div>'; return; }
-  el.innerHTML = state.people.map(p => `
-    <div class="person-row">
-      <input class="nm" value="${esc(p.name)}" onchange="renamePerson('${p.id}',this)">
-      <span class="wlabel">weight</span>
-      <input class="wt" type="number" min="0" step="0.5" value="${wnum(p.weight)}" onchange="editWeight('${p.id}',this)">
-      <button class="btn del sm" onclick="deletePerson('${p.id}')">Delete</button>
-    </div>`).join('');
+  $('peopleCols').hidden = !state.people.length;
+  morph($('peopleList'), state.people.length ? state.people.map(p => `
+    <div class="person-row" data-key="${esc(p.id)}">
+      <input class="field" value="${esc(p.name)}" data-act="person.name" data-id="${esc(p.id)}" aria-label="Name" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <input class="field ctr" inputmode="decimal" value="${wnum(p.weight)}" data-act="person.weight" data-id="${esc(p.id)}" aria-label="Weight of ${esc(p.name)}" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="icon-btn" data-act="person.del" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">${TRASH}</button>
+    </div>`).join('') : '<div class="empty">No people yet — add names below.</div>');
 }
 function renderTools() {
-  const opts = state.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-  document.getElementById('mergeTools').innerHTML = state.people.length>=2
-    ? `<strong>Merge</strong> <select id="mergeFrom">${opts}</select> and <select id="mergeInto">${opts}</select> <button class="btn sm ghost" onclick="doMerge()">Merge into one</button> <span class="muted">(weights add up)</span>`
-    : '<span class="muted">Add 2+ people to merge.</span>';
-  document.getElementById('splitTools').innerHTML = state.people.length>=1
-    ? `<strong>Split</strong> <select id="splitWho">${opts}</select> into two <button class="btn sm ghost" onclick="doSplit()">Split</button> <span class="muted">(weight halves; adjust manually after)</span>`
-    : '';
+  const n = state.people.length;
+  const opts = sel => state.people.map((p,i) => `<option value="${esc(p.id)}"${i===sel?' selected':''}>${esc(p.name)}</option>`).join('');
+  morph($('tools'), `
+    <div class="tool">
+      <div class="tool-title">Merge two people into one <span class="muted">— weights add up</span></div>
+      ${n>=2 ? `<div class="tool-row merge">
+        <select class="field" id="mergeFrom" data-keep aria-label="First person to merge">${opts(0)}</select>
+        <span class="join" aria-hidden="true">+</span>
+        <select class="field" id="mergeInto" data-keep aria-label="Second person to merge">${opts(1)}</select>
+        <button type="button" class="btn ghost" data-act="merge">Merge</button>
+      </div>` : '<div class="muted">Add 2+ people to merge.</div>'}
+    </div>
+    <div class="tool">
+      <div class="tool-title">Split one person into two <span class="muted">— weight halves; adjust after</span></div>
+      ${n>=1 ? `<div class="tool-row split">
+        <select class="field" id="splitWho" data-keep aria-label="Person to split">${opts(0)}</select>
+        <button type="button" class="btn ghost" data-act="split">Split</button>
+      </div>` : '<div class="muted">Add someone first.</div>'}
+    </div>`);
+}
+function dateBox(x, act) {
+  return `<label class="datebox${x.date?'':' blank'}"><span class="ph">Date</span><input class="field" type="date" value="${esc(x.date)}" data-act="${act}" data-id="${esc(x.id)}" aria-label="Date"></label>`;
+}
+/* the small line under an entry: its converted value and the rate used */
+function fxNote(x) {
+  const out = [];
+  if (x.cur !== state.currency) {
+    const c = conv(x);
+    if (!c.ok) out.push(c.failed ? `<div><span class="warn-t">Couldn't get the exchange rate for ${esc(niceDate(c.day))}.</span> <button type="button" class="link" data-act="retryRates">Retry</button></div>` : '<div>Getting exchange rate…</div>');
+    else {
+      out.push(`<div>= <b>${money(c.value, state.currency)}</b> · ${esc(pairText(x.cur, state.currency, c.entry))}</div>`);
+      if (!x.date) out.push(`<div class="warn-t">No date — today's rate is used until you pick one.</div>`);
+      else if (x.date > todayISO()) out.push(`<div class="warn-t">Future date — the latest rate is used for now.</div>`);
+    }
+  }
+  if (x.dateNote) out.push(`<div class="warn-t">Date was typed as “${esc(x.dateNote)}” — pick it in the date field.</div>`);
+  return `<div class="fx">${out.join('')}</div>`;
 }
 function amongChecklist(e) {
   const inc = new Set(e.among||[]);
@@ -261,99 +596,125 @@ function amongChecklist(e) {
   const amt = Number(e.amount)||0;
   return state.people.map(p => {
     const on = inc.has(p.id);
-    const share = (on && W>0) ? eur(amt*wnum(p.weight)/W) : '';
-    return `<label class="pchk${on?' on':''}">
-      <input type="checkbox" ${on?'checked':''} onchange="toggleAmong('${e.id}','${p.id}',this.checked)">
-      ${esc(p.name)}${wnum(p.weight)!==1?` <span class="wx">×${wnum(p.weight)}</span>`:''}
-      ${on?`<span class="pshare">${share}</span>`:''}
+    return `<label class="pchk${on?' on':''}" data-key="${esc(p.id)}">
+      <input type="checkbox"${on?' checked':''} data-act="exp.among" data-id="${esc(e.id)}" data-arg="${esc(p.id)}">
+      <span>${esc(p.name)}${wnum(p.weight)!==1?` <span class="wx">×${wnum(p.weight)}</span>`:''}</span>
+      ${on && W>0 ? `<span class="pshare">${money(amt*wnum(p.weight)/W, e.cur)}</span>` : ''}
     </label>`;
   }).join('');
 }
 function renderExpenses() {
-  const host = document.getElementById('expenses');
-  if (!state.expenses.length) { host.innerHTML = '<div class="empty">No expenses yet — add one below.</div>'; return; }
-  host.innerHTML = state.expenses.map(e => `
-    <div class="exp-card">
+  morph($('expenses'), state.expenses.length ? state.expenses.map(e => { const id = esc(e.id); return `
+    <div class="exp-card" data-key="${id}">
       <div class="exp-head">
-        <input class="txt date" value="${esc(e.date)}" placeholder="Date" onchange="editExpense('${e.id}','date',this.value)">
-        <input class="txt desc" value="${esc(e.desc)}" placeholder="Description" onchange="editExpense('${e.id}','desc',this.value)">
-        <input class="txt amount" type="number" step="0.01" min="0" value="${e.amount}" onchange="editExpense('${e.id}','amount',this.value)">
-        <select class="paidby" onchange="editExpense('${e.id}','by',this.value)"><option value="">Paid by…</option>${state.people.map(p=>`<option value="${esc(p.id)}"${p.id===e.by?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
-        <button class="btn del sm" onclick="deleteExpense('${e.id}')">Delete</button>
+        <div class="a-desc">
+          <input class="field desc" value="${esc(e.desc)}" placeholder="Description" aria-label="Description" data-act="exp.desc" data-id="${id}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+          <button type="button" class="icon-btn del" data-act="exp.del" data-id="${id}" aria-label="Delete expense">${TRASH}</button>
+        </div>
+        <div class="a-money">
+          <input class="field num" inputmode="decimal" value="${esc(e.amount)}" placeholder="Amount" aria-label="Amount" data-act="exp.amount" data-id="${id}" autocomplete="off" enterkeyhint="done">
+          <select class="field cur" aria-label="Currency" data-act="exp.cur" data-id="${id}">${curOptions(e.cur)}</select>
+        </div>
+        ${dateBox(e, 'exp.date')}
+        <select class="field by" aria-label="Paid by" data-act="exp.by" data-id="${id}">${personOptions(e.by, 'Paid by…')}</select>
       </div>
-      <div class="side-label">Split among <span class="mini" onclick="amongAll('${e.id}',true)">all</span> <span class="mini" onclick="amongAll('${e.id}',false)">none</span></div>
+      ${fxNote(e)}
+      <div class="side-label">Split among <button type="button" class="mini" data-act="exp.all" data-id="${id}">all</button><button type="button" class="mini" data-act="exp.none" data-id="${id}">none</button></div>
       <div class="chks">${amongChecklist(e)}</div>
-    </div>`).join('');
+    </div>`; }).join('') : '<div class="empty">No expenses yet — add one below.</div>');
 }
 function renderPayments() {
-  document.getElementById('paymentsBody').innerHTML = (state.payments||[]).map(p => `
-    <tr class="payrow">
-      <td data-l="from"><select class="cellselect" onchange="editPayment('${p.id}','from',this)">${personOptions(p.from)}</select></td>
-      <td data-l="to"><select class="cellselect" onchange="editPayment('${p.id}','to',this)">${personOptions(p.to)}</select></td>
-      <td class="num" data-l="amt"><input class="cellinput amt" type="number" step="0.01" min="0" value="${p.amount}" onchange="editPayment('${p.id}','amount',this)"></td>
-      <td data-l="del"><button class="btn del sm" onclick="deletePayment('${p.id}')">✕</button></td>
-    </tr>`).join('');
-  document.getElementById('payFrom').innerHTML = personOptions('');
-  document.getElementById('payTo').innerHTML = personOptions('');
+  morph($('payments'), state.payments.length ? state.payments.map(p => { const id = esc(p.id); return `
+    <div class="pay-row" data-key="${id}">
+      <div class="pay-who">
+        <select class="field from" aria-label="Paid from" data-act="pay.from" data-id="${id}">${personOptions(p.from)}</select>
+        <span class="join" aria-hidden="true">→</span>
+        <select class="field to" aria-label="Paid to" data-act="pay.to" data-id="${id}">${personOptions(p.to)}</select>
+        <button type="button" class="icon-btn del" data-act="pay.del" data-id="${id}" aria-label="Delete payment">${TRASH}</button>
+      </div>
+      <input class="field num amt" inputmode="decimal" value="${esc(p.amount)}" placeholder="Amount" aria-label="Amount" data-act="pay.amount" data-id="${id}" autocomplete="off" enterkeyhint="done">
+      <select class="field cur" aria-label="Currency it was paid in" data-act="pay.cur" data-id="${id}">${curOptions(p.cur)}</select>
+      ${dateBox(p, 'pay.date')}
+      ${fxNote(p)}
+    </div>`; }).join('') : '<div class="empty">No payments recorded yet.</div>');
+}
+function renderForms() {
+  fillOptions($('newExpBy'), personOptions('', 'Paid by…'));
+  fillOptions($('payFrom'), personOptions('', 'From…'));
+  fillOptions($('payTo'), personOptions('', 'To…'));
+}
+function renderCurrency() {
+  morph($('curSeg'), CODES.map(c => `<button type="button" class="${c===state.currency?'on':''}" data-act="setCur" data-arg="${c}" aria-pressed="${c===state.currency}">${CUR[c].sym} ${c}</button>`).join(''));
+  $('balCur').textContent = 'in ' + state.currency;
 }
 function renderSettlements(b) {
-  document.getElementById('issues').innerHTML = b.issues.length ? `<div class="warn">${b.issues.map(esc).join('<br>')}</div>` : '';
-  const div = document.getElementById('settlements');
-  if (!state.people.length) { div.innerHTML = '<div class="empty">Add people to get started.</div>'; return; }
-  const s = settle(b.net);
-  if (s.length) div.innerHTML = s.map(x => `<div class="settle-row"><div><span class="from">${esc(personName(x.from))}</span> owes <span class="to">${esc(personName(x.to))}</span></div><div class="amt">${eur(x.amount)}</div></div>`).join('');
-  else if (b.issues.length) div.innerHTML = '<div class="muted">Fix the flagged expense(s) above to see who owes whom.</div>';
-  else div.innerHTML = '<div class="allset">✓ Everyone is settled up.</div>';
+  const days = list => list.map(niceDate).join(', ');
+  const lines = b.issues.map(t => `<div>${esc(t)}</div>`);
+  if (b.waiting.length) lines.push(`<div>Getting the exchange rate for ${esc(days(b.waiting))}… those entries aren't counted yet.</div>`);
+  if (b.failed.length) lines.push(`<div>Couldn't get the exchange rate for ${esc(days(b.failed))} — those entries aren't counted. <button type="button" class="link" data-act="retryRates">Retry</button></div>`);
+  morph($('issues'), lines.length ? `<div class="warn">${lines.join('')}</div>` : '');
+  const blocked = b.issues.length || b.waiting.length || b.failed.length;
+  let html;
+  if (!state.people.length) html = '<div class="empty">Add people to get started.</div>';
+  else {
+    const s = settle(b.net);
+    if (s.length) html = s.map(x => `<div class="settle-row"><div class="who"><span class="from">${esc(personName(x.from))}</span> owes <span class="to">${esc(personName(x.to))}</span></div><div class="amt">${money(x.amount, state.currency)}</div></div>`).join('');
+    else if (blocked) html = '<div class="muted">Fix the flagged item(s) above to see who owes whom.</div>';
+    else html = '<div class="allset">✓ Everyone is settled up.</div>';
+  }
+  morph($('settlements'), html);
 }
 function renderBalances(b) {
-  const body = document.getElementById('balBody');
-  if (!state.people.length) { body.innerHTML = '<tr><td colspan="6" class="empty">—</td></tr>'; return; }
-  body.innerHTML = state.people.map(p => {
+  const m = n => money(n, state.currency);
+  morph($('balBody'), !state.people.length ? '<tr><td colspan="6" class="empty">—</td></tr>' : state.people.map(p => {
     const net=b.net[p.id], cls=net>0.005?'pos':net<-0.005?'neg':'zero', status=net>0.005?'is owed':net<-0.005?'owes':'settled';
-    return `<tr class="balrow">
+    return `<tr class="balrow" data-key="${esc(p.id)}">
       <td data-l="Person"><strong>${esc(p.name)}</strong>${wnum(p.weight)!==1?` <span class="muted">×${wnum(p.weight)}</span>`:''}</td>
-      <td class="num" data-l="Paid">${eur(b.paid[p.id])}</td>
-      <td class="num" data-l="Owes">${eur(b.owed[p.id])}</td>
-      <td class="num" data-l="Payments">${b.pay[p.id]>=0?'+':'−'}${eur(Math.abs(b.pay[p.id]))}</td>
-      <td class="num ${cls}" data-l="Net">${eur(Math.abs(net))}</td>
+      <td class="num" data-l="Paid">${m(b.paid[p.id])}</td>
+      <td class="num" data-l="Owes">${m(b.owed[p.id])}</td>
+      <td class="num" data-l="Payments">${b.pay[p.id]>=0?'+':'−'}${m(Math.abs(b.pay[p.id]))}</td>
+      <td class="num ${cls}" data-l="Net">${m(Math.abs(net))}</td>
       <td class="${cls}" data-l="Status">${status}</td>
     </tr>`;
-  }).join('');
+  }).join(''));
 }
 function renderMath(b) {
-  const mb = document.getElementById('mathblock');
-  if (!state.people.length) { mb.innerHTML = '<div class="muted">Nothing to calculate yet.</div>'; return; }
-  let html = '<div class="hd">Net = paid − owes ± payments</div>';
+  if (!state.people.length) { morph($('mathblock'), '<div class="muted">Nothing to calculate yet.</div>'); return; }
+  const m = n => money(n, state.currency);
+  let html = `<div class="hd">Net = paid − owes ± payments (all in ${state.currency})</div>`;
   state.people.forEach(p => {
     const net=b.net[p.id];
-    html += `<div class="line"><strong>${esc(p.name)}</strong>: ${eur(b.paid[p.id])} paid − ${eur(b.owed[p.id])} owed ${b.pay[p.id]>=0?'+':'−'} ${eur(Math.abs(b.pay[p.id]))} = <strong>${net>=0?'+':'−'}${eur(Math.abs(net))}</strong> (${net>0.005?'is owed':net<-0.005?'owes':'settled'})</div>`;
+    html += `<div class="line"><strong>${esc(p.name)}</strong>: ${m(b.paid[p.id])} paid − ${m(b.owed[p.id])} owed ${b.pay[p.id]>=0?'+':'−'} ${m(Math.abs(b.pay[p.id]))} = <strong>${net>=0?'+':'−'}${m(Math.abs(net))}</strong> (${net>0.005?'is owed':net<-0.005?'owes':'settled'})</div>`;
   });
-  mb.innerHTML = html;
+  if (b.convs.length) {
+    html += `<div class="hd">Currency conversions — ECB reference rate for each entry's date</div>`;
+    b.convs.forEach(({ label, x, c }) => {
+      html += `<div class="line"><strong>${esc(label)}</strong>: ${money(x.amount, x.cur)} → ${m(c.value)} · ${esc(pairText(x.cur, state.currency, c.entry))}</div>`;
+    });
+  }
+  morph($('mathblock'), html);
 }
 
 /* ---------- mutations ---------- */
 function commit() { saveState(); render(); }
 
 function addPerson() {
-  const el = document.getElementById('newPerson'); const name = el.value.trim();
-  const weight = wnum(document.getElementById('newWeight').value);
+  const el = $('newPerson'), name = el.value.trim();
   if (!name) return;
-  const id = uid();
-  state.people.push({ id, name, weight });
-  // include the new person in every expense that currently includes everyone (keeps "everyone" expenses complete)
-  el.value=''; document.getElementById('newWeight').value='1'; commit(); document.getElementById('newPerson').focus();
+  state.people.push({ id: uid(), name, weight: wnum(num($('newWeight').value)) });
+  el.value = ''; $('newWeight').value = '1'; commit(); el.focus();
 }
-function renamePerson(id, el) { const p = personById(id); if (p) p.name = el.value.trim() || p.name; commit(); }
-function editWeight(id, el) { const p = personById(id); if (!p) return; const v=Number(el.value); if (!(v>=0)) { render(); return; } p.weight = v; commit(); }
+function renamePerson(id, val) { const p = personById(id); if (!p) return; p.name = val.trim() || p.name; commit(); }
+function editWeight(id, val) { const p = personById(id), v = num(val); if (!p || !(v>=0)) return; p.weight = v; commit(); }
 function deletePerson(id) {
   if (!confirm('Delete this person? They are removed from every expense and payment.')) return;
   state.people = state.people.filter(p => p.id !== id);
   state.expenses.forEach(e => { e.among = (e.among||[]).filter(x=>x!==id); if (e.by===id) e.by=''; });
-  state.payments = (state.payments||[]).filter(p => p.from !== id && p.to !== id);
+  state.payments = state.payments.filter(p => p.from !== id && p.to !== id);
   commit();
 }
 function doMerge() {
-  const a = document.getElementById('mergeFrom').value, b = document.getElementById('mergeInto').value;
+  const a = $('mergeFrom').value, b = $('mergeInto').value;
   if (!a || !b || a === b) { alert('Pick two different people.'); return; }
   const pa = personById(a), pb = personById(b);
   if (!confirm(`Merge "${pa.name}" and "${pb.name}" into one person (weight ${wnum(pa.weight)+wnum(pb.weight)})?`)) return;
@@ -367,11 +728,11 @@ function doMerge() {
     if (e.by===a||e.by===b) e.by = merged.id;
     e.among = Array.from(new Set((e.among||[]).map(remap)));
   });
-  state.payments = (state.payments||[]).map(p => ({ ...p, from: remap(p.from), to: remap(p.to) })).filter(p => p.from !== p.to);
+  state.payments = state.payments.map(p => ({ ...p, from: remap(p.from), to: remap(p.to) })).filter(p => p.from !== p.to);
   commit();
 }
 function doSplit() {
-  const id = document.getElementById('splitWho').value; const p = personById(id); if (!p) return;
+  const id = $('splitWho').value; const p = personById(id); if (!p) return;
   if (!confirm(`Split "${p.name}" into two people (each weight ${r2(wnum(p.weight)/2)})?`)) return;
   const half = r2(wnum(p.weight)/2);
   p.weight = half;
@@ -384,21 +745,28 @@ function doSplit() {
 }
 
 function addExpense() {
-  const desc = document.getElementById('newExpDesc').value.trim();
-  const amount = parseFloat(document.getElementById('newExpAmount').value);
+  const desc = $('newExpDesc').value.trim(), amount = num($('newExpAmount').value);
   if (!desc || !(amount>0)) { alert('Enter a description and a positive amount.'); return; }
-  state.expenses.push({ id: uid(), date: '', desc, amount, by: '', among: state.people.map(p=>p.id) });
-  document.getElementById('newExpDesc').value=''; document.getElementById('newExpAmount').value=''; commit();
+  const date = $('newExpDate').value;
+  state.expenses.push({ id: uid(), date: isISO(date) ? date : '', desc, amount, cur: isCur($('newExpCur').value) ? $('newExpCur').value : state.currency,
+    by: personById($('newExpBy').value) ? $('newExpBy').value : '', among: state.people.map(p=>p.id) });
+  $('newExpDesc').value = ''; $('newExpAmount').value = '';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // close the keyboard so the new expense is visible
+  commit();
 }
 function editExpense(id, field, val) {
   const e = expenseById(id); if (!e) return;
-  if (field==='amount') { const v=parseFloat(val); if (!(v>=0)) { render(); return; } e.amount=v; }
-  else if (field==='date') e.date = val.trim();
+  if (field==='amount') { const v = num(val); if (!(v>=0)) return; e.amount = v; }
+  else if (field==='date') { e.date = isISO(val) ? val : ''; if (e.date) delete e.dateNote; }
   else if (field==='desc') e.desc = val.trim() || e.desc;
+  else if (field==='cur') { if (!isCur(val)) return; e.cur = val; }
   else if (field==='by') e.by = val;
   commit();
 }
-function deleteExpense(id) { state.expenses = state.expenses.filter(e => e.id !== id); commit(); }
+function deleteExpense(id) {
+  const e = expenseById(id); if (!e || !confirm(`Delete "${e.desc || 'this expense'}"?`)) return;
+  state.expenses = state.expenses.filter(x => x.id !== id); commit();
+}
 function toggleAmong(expId, pid, on) {
   const e = expenseById(expId); if (!e) return;
   e.among = e.among || [];
@@ -413,57 +781,152 @@ function amongAll(expId, all) {
 }
 
 function addPayment() {
-  const from=document.getElementById('payFrom').value, to=document.getElementById('payTo').value, amount=parseFloat(document.getElementById('payAmt').value);
+  const from = $('payFrom').value, to = $('payTo').value, amount = num($('payAmt').value), date = $('payDate').value;
   if (!from || !to || from===to || !(amount>0)) { alert('Pick two different people and a positive amount.'); return; }
-  state.payments = state.payments || [];
-  state.payments.push({ id: uid(), from, to, amount });
-  document.getElementById('payAmt').value=''; commit();
-}
-function editPayment(id, field, el) {
-  const p = (state.payments||[]).find(x => x.id === id); if (!p) return;
-  if (field==='amount') { const v=parseFloat(el.value); if (!(v>0)) { render(); return; } p.amount=v; }
-  else if (field==='from') { if (el.value===p.to) { alert('From and To must differ.'); render(); return; } p.from=el.value; }
-  else if (field==='to') { if (el.value===p.from) { alert('From and To must differ.'); render(); return; } p.to=el.value; }
+  state.payments.push({ id: uid(), date: isISO(date) ? date : '', from, to, amount, cur: isCur($('payCur').value) ? $('payCur').value : state.currency });
+  $('payAmt').value = '';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   commit();
 }
-function deletePayment(id) { state.payments = (state.payments||[]).filter(p => p.id !== id); commit(); }
+function editPayment(id, field, val) {
+  const p = state.payments.find(x => x.id === id); if (!p) return;
+  if (field==='amount') { const v = num(val); if (!(v>0)) return; p.amount = v; }
+  else if (field==='from') { if (val===p.to) { alert('From and To must differ.'); return; } p.from = val; }
+  else if (field==='to') { if (val===p.from) { alert('From and To must differ.'); return; } p.to = val; }
+  else if (field==='cur') { if (!isCur(val)) return; p.cur = val; }
+  else if (field==='date') { p.date = isISO(val) ? val : ''; if (p.date) delete p.dateNote; }
+  commit();
+}
+function deletePayment(id) { if (!confirm('Delete this payment?')) return; state.payments = state.payments.filter(p => p.id !== id); commit(); }
 
-function resetAll() { if (!confirm('Clear ALL people, expenses and payments? This cannot be undone.')) return; state = { people: [], expenses: [], payments: [] }; commit(); }
+function setCurrency(c) {
+  if (!isCur(c) || c === state.currency) return;
+  state.currency = c; $('newExpCur').value = c; $('payCur').value = c;
+  commit();
+}
+function resetAll() {
+  if (!confirm('Clear ALL people, expenses and payments? This cannot be undone.')) return;
+  state = normalize({ currency: state.currency, rates: state.rates }); commit();
+}
 function copyLink() {
   const url = location.href;
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>renderStatus('Link copied.')).catch(()=>prompt('Copy this link:', url));
   else prompt('Copy this link:', url);
-  setTimeout(renderStatus, 2500);
+  setTimeout(() => renderStatus(''), 2500);
 }
+function jumpAdd() {
+  // jump first, then focus: an animated scroll fights the keyboard sliding in on phones
+  $('expForm').scrollIntoView({ block:'center' });
+  $('newExpDesc').focus({ preventScroll:true });
+}
+
+/* ---------- events (delegated, so re-rendered rows need no re-wiring) ---------- */
+const ACT = {
+  copyLink, resetAll, jumpAdd, retryRates, merge: doMerge, split: doSplit,
+  setCur: (el, id, arg) => setCurrency(arg),
+  'person.name': (el, id) => renamePerson(id, el.value),
+  'person.weight': (el, id) => editWeight(id, el.value),
+  'person.del': (el, id) => deletePerson(id),
+  'exp.desc': (el, id) => editExpense(id, 'desc', el.value),
+  'exp.amount': (el, id) => editExpense(id, 'amount', el.value),
+  'exp.cur': (el, id) => editExpense(id, 'cur', el.value),
+  'exp.date': (el, id) => editExpense(id, 'date', el.value),
+  'exp.by': (el, id) => editExpense(id, 'by', el.value),
+  'exp.del': (el, id) => deleteExpense(id),
+  'exp.among': (el, id, arg) => toggleAmong(id, arg, el.checked),
+  'exp.all': (el, id) => amongAll(id, true),
+  'exp.none': (el, id) => amongAll(id, false),
+  'pay.from': (el, id) => editPayment(id, 'from', el.value),
+  'pay.to': (el, id) => editPayment(id, 'to', el.value),
+  'pay.amount': (el, id) => editPayment(id, 'amount', el.value),
+  'pay.cur': (el, id) => editPayment(id, 'cur', el.value),
+  'pay.date': (el, id) => editPayment(id, 'date', el.value),
+  'pay.del': (el, id) => deletePayment(id)
+};
+const FORMS = { addPerson, addExpense, addPayment };
+const isField = el => el.tagName === 'INPUT' || el.tagName === 'SELECT';
+const isTextEntry = el => (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') || el.tagName === 'SELECT';
+/* after an edit is committed (or rejected), show the saved value rather than the raw keystrokes */
+function showSaved(el) {
+  if (el.tagName === 'SELECT') { if (!el.hasAttribute('data-keep')) { const v = selectDefault(el); if (el.value !== v) el.value = v; } }
+  else if (el.type !== 'checkbox' && el.type !== 'radio') { const v = el.getAttribute('value') || ''; if (el.value !== v) el.value = v; }
+}
+function onAct(ev) {
+  const el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!el || (ev.type === 'change') !== isField(el)) return;
+  const fn = ACT[el.dataset.act]; if (!fn) return;
+  fn(el, el.dataset.id, el.dataset.arg);
+  if (isField(el) && el.isConnected) showSaved(el);
+}
+document.addEventListener('click', onAct);
+document.addEventListener('change', onAct);
+document.addEventListener('submit', ev => { const fn = FORMS[ev.target.dataset.form]; if (!fn) return; ev.preventDefault(); fn(); });
+document.addEventListener('keydown', ev => {      // "done" on the phone keyboard saves the field and closes the keyboard
+  if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.dataset.act) ev.target.blur();
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.type === 'date') { const box = t.closest('.datebox'); if (box) box.classList.toggle('blank', !t.value); }
+  if (t.hasAttribute && t.hasAttribute('data-pos')) t.setCustomValidity(t.value.trim() === '' || num(t.value) > 0 ? '' : 'Enter an amount above 0');
+});
+document.addEventListener('focusin', ev => document.body.classList.toggle('typing', isTextEntry(ev.target)));
+document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+if ('IntersectionObserver' in window) new IntersectionObserver(es => document.body.classList.toggle('form-in-view', es[es.length-1].isIntersecting)).observe($('expForm'));
 
 /* ---------- persistence ---------- */
 function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(LS_KEY)); if (s && Array.isArray(s.people)) return s; } catch(e){} return null; }
-let saveTimer=null, saving=false, pendingSave=false;
+let saveTimer = null, saving = false, pendingSave = false, dirty = false;
 function saveState() {
   saveLocal();
-  if (!apiAvailable) { renderStatus(); return; }
+  if (!apiAvailable) { renderStatus(''); return; }
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(doSave, 350);
 }
 async function doSave() {
   if (saving) { pendingSave = true; return; }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   saving = true; renderStatus('Saving…');
-  try { const r = await fetch('/api/state', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state) });
-    if (!r.ok) throw 0; const j = await r.json(); localRev = j.rev || localRev; renderStatus();
-  } catch(e) { apiAvailable = false; renderStatus('Offline — saved on this device.'); }
+  try {
+    const r = await fetch('/api/state', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state) });
+    if (!r.ok) throw 0;
+    const j = await r.json(); localRev = j.rev || localRev; dirty = false; renderStatus('');
+  } catch(e) { dirty = true; renderStatus("Offline — changes are kept on this device and sync when you're back online."); }
   finally { saving = false; if (pendingSave) { pendingSave = false; doSave(); } }
 }
-function applyServer(s) { state = { people:s.people||[], expenses:s.expenses||[], payments:s.payments||[] }; localRev = s.rev||0; }
-function isEditing() { const a = document.activeElement; return a && ['INPUT','SELECT','TEXTAREA'].includes(a.tagName); }
+/* rates are merged on the server, so storing one never overwrites someone else's edits */
+async function saveRates(rates) {
+  saveLocal();
+  if (!apiAvailable) return;
+  try {
+    const r = await fetch('/api/rates', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(rates) });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j.rev === localRev + 1) localRev = j.rev;     // nothing else changed meanwhile, so no refresh needed
+  } catch(e){}
+}
+function applyServer(s) { const mine = state.rates; state = normalize(s); state.rates = Object.assign({}, mine, state.rates); localRev = s.rev || 0; }
+async function poll() {
+  if (!apiAvailable || saving || saveTimer || document.hidden) return;
+  if (dirty) { doSave(); return; }
+  try {
+    const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) return;
+    const s = await r.json();
+    if (saving || saveTimer || dirty) return;         // an edit landed while we were asking; let it save first
+    if ((s.rev||0) !== localRev) { applyServer(s); saveLocal(); render(); }
+  } catch(e){}
+}
 async function init() {
-  try { const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) throw 0; apiAvailable = true; applyServer(await r.json()); }
-  catch(e) { apiAvailable = false; state = loadLocal() || { people: [], expenses: [], payments: [] }; }
+  try { const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) throw 0; const s = await r.json(); apiAvailable = true; applyServer(s); }
+  catch(e) { apiAvailable = false; state = normalize(loadLocal()); }
+  morph($('newExpCur'), curOptions(state.currency)); morph($('payCur'), curOptions(state.currency));
+  $('newExpDate').value = $('payDate').value = todayISO();
   render();
-  if (apiAvailable) setInterval(async () => {
-    if (saving || isEditing()) return;
-    try { const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) return; const s = await r.json(); if ((s.rev||0)!==localRev) { applyServer(s); render(); } } catch(e){}
-  }, 6000);
+  if (apiAvailable) {
+    setInterval(poll, 6000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  }
+  window.addEventListener('online', () => { retryRates(); if (dirty) doSave(); });
 }
 init();
 </script>

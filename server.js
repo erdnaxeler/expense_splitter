@@ -10,8 +10,12 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const INDEX = path.join(__dirname, 'public', 'index.html');
 
+// Keep in sync with CUR in public/index.html. EUR is the base the rates are quoted against.
+const CURRENCIES = ['EUR', 'USD'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 function emptyState() {
-  return { people: [], expenses: [], payments: [], rev: 0, updatedAt: 0 };
+  return { people: [], expenses: [], payments: [], currency: 'EUR', rates: {}, rev: 0, updatedAt: 0 };
 }
 
 function readState() {
@@ -33,47 +37,93 @@ function writeState(s) {
   }
 }
 
+// Exchange rates the app looked up: { 'YYYY-MM-DD': { d: 'YYYY-MM-DD', USD: 1.08 } }.
+// Only well-formed entries are kept.
+function cleanRates(rates) {
+  const out = {};
+  if (!rates || typeof rates !== 'object') return out;
+  for (const [day, v] of Object.entries(rates)) {
+    if (!DAY.test(day) || !v || typeof v !== 'object' || !DAY.test(v.d)) continue;
+    const entry = { d: v.d };
+    let any = false;
+    for (const c of CURRENCIES) {
+      const n = Number(v[c]);
+      if (c !== 'EUR' && isFinite(n) && n > 0) { entry[c] = n; any = true; }
+    }
+    if (any) out[day] = entry;
+  }
+  return out;
+}
+
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(body);
 }
 
+function readJson(req, res, done) {
+  let body = '';
+  req.on('data', c => { body += c; if (body.length > 5e6) req.destroy(); }); // 5MB guard
+  req.on('end', () => {
+    let incoming;
+    try { incoming = JSON.parse(body); } catch (e) { return sendJson(res, 400, { error: 'bad json' }); }
+    done(incoming);
+  });
+}
+
 const server = http.createServer((req, res) => {
+  // Ignore any query string (chat apps add tracking parameters to shared links).
+  const url = req.url.split('?')[0];
+
   // --- API: read whole state ---
-  if (req.url === '/api/state' && req.method === 'GET') {
+  if (url === '/api/state' && req.method === 'GET') {
     return sendJson(res, 200, readState());
   }
 
   // --- API: replace whole state ---
-  if (req.url === '/api/state' && req.method === 'POST') {
-    let body = '';
-    req.on('data', c => { body += c; if (body.length > 5e6) req.destroy(); }); // 5MB guard
-    req.on('end', () => {
-      let incoming;
-      try { incoming = JSON.parse(body); } catch (e) { return sendJson(res, 400, { error: 'bad json' }); }
+  if (url === '/api/state' && req.method === 'POST') {
+    return readJson(req, res, incoming => {
       if (!incoming || !Array.isArray(incoming.people)) return sendJson(res, 400, { error: 'bad state' });
       const cur = readState();
       const next = {
         people: incoming.people,
         expenses: Array.isArray(incoming.expenses) ? incoming.expenses : [],
         payments: Array.isArray(incoming.payments) ? incoming.payments : [],
+        currency: CURRENCIES.includes(incoming.currency) ? incoming.currency : (cur.currency || 'EUR'),
+        // rates are facts about a day, so they are only ever added to
+        rates: Object.assign(cleanRates(cur.rates), cleanRates(incoming.rates)),
         rev: (cur.rev || 0) + 1,
         updatedAt: Date.now()
       };
       const ok = writeState(next);
       return sendJson(res, ok ? 200 : 500, ok ? { rev: next.rev, updatedAt: next.updatedAt } : { error: 'write failed' });
     });
-    return;
   }
 
-  if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
+  // --- API: add exchange rates without touching anything else ---
+  if (url === '/api/rates' && req.method === 'POST') {
+    return readJson(req, res, incoming => {
+      const add = cleanRates(incoming);
+      if (!Object.keys(add).length) return sendJson(res, 400, { error: 'bad rates' });
+      const cur = readState();
+      const next = Object.assign({}, cur, {
+        rates: Object.assign(cleanRates(cur.rates), add),
+        rev: (cur.rev || 0) + 1,
+        updatedAt: Date.now()
+      });
+      const ok = writeState(next);
+      return sendJson(res, ok ? 200 : 500, ok ? { rev: next.rev, updatedAt: next.updatedAt } : { error: 'write failed' });
+    });
+  }
+
+  if (url === '/health') { res.writeHead(200); return res.end('ok'); }
 
   // --- static: the app ---
-  if (req.url === '/' || req.url === '/index.html') {
+  if (url === '/' || url === '/index.html') {
     return fs.readFile(INDEX, (err, data) => {
       if (err) { res.writeHead(500); return res.end('index.html missing'); }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      // no-cache = "check with the server first", so phones pick up a new version right away
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end(data);
     });
   }
