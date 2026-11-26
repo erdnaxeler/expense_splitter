@@ -16,14 +16,26 @@
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipulation; }
   body {
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f4f5f7; color:var(--ink); line-height:1.4; overflow-wrap:break-word;
-    padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   }
   .container { max-width:900px; margin:0 auto; }
   h1 { font-size:21px; line-height:1.2; }
   .sub { color:var(--mut); font-size:14px; margin:4px 0 14px; }
-  .topbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .top { display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; flex-wrap:wrap; margin-bottom:12px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+  /* tabs: a bar along the bottom on phones (thumb reach), a strip under the title on wider screens */
+  .tab-page { display:none; }
+  body[data-tab=tx] .tab-page[data-tab=tx], body[data-tab=pay] .tab-page[data-tab=pay],
+  body[data-tab=bal] .tab-page[data-tab=bal], body[data-tab=people] .tab-page[data-tab=people] { display:block; }
+  .tabs { display:flex; gap:4px; background:#fff; }
+  .tabs button { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:50px; padding:4px 2px; border:none; border-radius:10px;
+    background:none; color:var(--mut); font-size:11.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  .tabs button.on { background:#eef2ff; color:var(--indigo-d); }
+  .tabs .ico { font-size:19px; line-height:1.1; }
+  .tabs button:focus-visible { outline:3px solid rgba(99,102,241,.45); outline-offset:-3px; }
   .topbar .btn { flex:1 1 auto; }
-  .status { flex:1 1 100%; font-size:13px; color:var(--mut); min-height:18px; }
+  .status { flex:0 1 auto; font-size:13px; color:var(--mut); text-align:right; }
 
   .card { background:#fff; border-radius:14px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:14px; }
   .card-head { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; margin-bottom:10px; }
@@ -100,7 +112,14 @@
   .a-money { grid-area:money; display:flex; gap:8px; min-width:0; }
   .a-money .cur { flex:0 0 92px; width:92px; }
   .exp-head .datebox { grid-area:date; } .exp-head .by { grid-area:by; } .exp-head .add-btn { grid-area:add; }
-  .exp-form { border:1px dashed #cfd3f5; background:#fafaff; border-radius:12px; padding:12px; }
+  /* the "add" forms sit at the top of their tab and are coloured so they can't be mistaken for an entry */
+  .exp-form, .pay-row.add { border:none; border-radius:14px; padding:14px; margin-bottom:14px; color:#fff; background:linear-gradient(135deg,#4338ca,#6366f1); box-shadow:0 6px 16px rgba(79,70,229,.28); }
+  .exp-form .form-title, .pay-row.add .form-title { color:#e0e7ff; }
+  .exp-form .field, .pay-row.add .field { color:var(--ink); border-color:transparent; }
+  .exp-form .field:focus, .pay-row.add .field:focus { border-color:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.55); }
+  .exp-form .btn, .pay-row.add .btn, .exp-form .btn:hover, .pay-row.add .btn:hover { background:#fff; color:var(--indigo-d); }
+  .exp-form .btn:active, .pay-row.add .btn:active { background:#e0e7ff; }
+  .pay-row.add .join { color:#c7d2fe; }
   .exp-form .exp-head { grid-template-areas:"desc desc" "money money" "date by" "add add"; }
   .form-title { flex:1 1 100%; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); font-weight:700; margin-bottom:8px; }
   .fx { font-size:13px; color:var(--mut); margin-top:8px; font-variant-numeric:tabular-nums; }
@@ -127,7 +146,6 @@
   .pay-row .cur { flex:0 0 84px; width:84px; }
   .pay-row .datebox { flex:1 1 128px; }
   .pay-row .fx { flex:1 1 100%; margin-top:0; }
-  .pay-row.add { border:1px dashed #cfd3f5; background:#fafaff; border-radius:12px; padding:12px; margin-top:12px; }
   .pay-row.add .form-title { margin-bottom:0; }
   .pay-row.add .btn { flex:1 1 100%; }
 
@@ -154,8 +172,6 @@
   .mathblock { font-size:13px; color:#555; padding:4px 0; font-variant-numeric:tabular-nums; }
   .mathblock .line { padding:3px 0; } .mathblock .hd { font-weight:700; color:#333; margin-top:8px; }
 
-  /* quick "add expense" shortcut on phones */
-  .fab { display:none; }
 
   @media (max-width:759px) {
     .table-wrap { overflow:visible; }
@@ -166,11 +182,9 @@
     tr.balrow td[data-l=Person] { grid-column:1/-1; justify-content:flex-start; font-size:16px; }
     tr.balrow td[data-l=Person]::before { content:none; }
     tr.balrow td[data-l=Status] { grid-column:1/-1; }
-    .fab { display:inline-flex; align-items:center; gap:6px; position:fixed; z-index:5; right:max(14px,env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom));
-      min-height:50px; padding:0 18px; border:none; border-radius:999px; background:var(--indigo); color:#fff; font-size:16px; font-weight:700; cursor:pointer;
-      box-shadow:0 6px 18px rgba(79,70,229,.4); transition:opacity .15s, transform .15s; -webkit-tap-highlight-color:transparent; }
-    .fab:active { background:var(--indigo-d); }
-    body.form-in-view .fab, body.typing .fab { opacity:0; transform:translateY(10px); pointer-events:none; }
+    .tabs { position:fixed; z-index:5; left:0; right:0; bottom:0; border-top:1px solid var(--soft); box-shadow:0 -2px 12px rgba(0,0,0,.06);
+      padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+    body.typing .tabs { display:none; }   /* don't sit on top of the keyboard */
   }
 
   @media (min-width:760px) {
@@ -178,7 +192,8 @@
     h1 { font-size:23px; }
     .card { padding:18px; }
     .topbar .btn { flex:none; }
-    .status { flex:none; margin-left:auto; }
+    .tabs { border-radius:12px; padding:4px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+    .tabs button { flex-direction:row; gap:8px; min-height:44px; font-size:14.5px; }
     h2 .tag { display:inline; }
     h2 .tag::before { content:"— "; }
     .tool-row.merge { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto; }
@@ -199,40 +214,25 @@
   }
 </style>
 </head>
-<body>
+<body data-tab="tx">
 <div class="container">
-  <h1>💶 Expense Splitter</h1>
-  <p class="sub">Add people, give each a weight, and expenses split by weight among whoever's ticked. Log amounts in EUR or USD — they're converted at the ECB rate for the day of each expense.</p>
+  <header class="top">
+    <h1>💶 Expense Splitter</h1>
+    <span class="status" id="status" role="status"></span>
+  </header>
 
   <noscript><div class="warn"><b>Open this in a web browser.</b> This app needs JavaScript.</div></noscript>
 
-  <div class="topbar">
-    <button type="button" class="btn green" data-act="copyLink">🔗 Copy share link</button>
-    <button type="button" class="btn ghost" data-act="resetAll">Clear everything</button>
-    <span class="status" id="status" role="status"></span>
-  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" class="on" aria-selected="true" data-act="tab" data-arg="tx"><span class="ico" aria-hidden="true">🧾</span>Transactions</button>
+    <button type="button" role="tab" aria-selected="false" data-act="tab" data-arg="pay"><span class="ico" aria-hidden="true">💸</span>Payments</button>
+    <button type="button" role="tab" aria-selected="false" data-act="tab" data-arg="bal"><span class="ico" aria-hidden="true">⚖️</span>Balances</button>
+    <button type="button" role="tab" aria-selected="false" data-act="tab" data-arg="people"><span class="ico" aria-hidden="true">👥</span>People</button>
+  </nav>
 
-  <section class="card">
-    <h2>People</h2>
-    <p class="hint">Weight = how many shares this person counts as. Normal person = <b>1</b>. A couple sharing one wallet = <b>2</b>. Edit any weight directly.</p>
-    <div class="cols" id="peopleCols" aria-hidden="true" hidden><span>Name</span><span>Weight</span><span></span></div>
-    <div id="peopleList"></div>
-    <form class="person-row add" data-form="addPerson">
-      <input class="field" id="newPerson" placeholder="Add a name" aria-label="New person's name" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
-      <input class="field ctr" id="newWeight" inputmode="decimal" value="1" aria-label="Weight" autocomplete="off" enterkeyhint="done">
-      <button type="submit" class="btn">Add</button>
-    </form>
-    <details class="more">
-      <summary>Merge or split people</summary>
-      <div id="tools"></div>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>Expenses</h2>
-    <div id="expenses"></div>
+  <div class="tab-page" data-tab="tx">
     <form class="exp-form" id="expForm" data-form="addExpense">
-      <div class="form-title">New expense</div>
+      <div class="form-title">New transaction</div>
       <div class="exp-head">
         <div class="a-desc">
           <input class="field desc" id="newExpDesc" placeholder="What was it? (e.g. Groceries)" aria-label="Description" required autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
@@ -243,14 +243,16 @@
         </div>
         <label class="datebox"><span class="ph">Date</span><input class="field" type="date" id="newExpDate" aria-label="Date"></label>
         <select class="field by" id="newExpBy" aria-label="Paid by"></select>
-        <button type="submit" class="btn add-btn">Add expense</button>
+        <button type="submit" class="btn add-btn">Add transaction</button>
       </div>
     </form>
-  </section>
+    <section class="card">
+      <h2>Transactions <span class="tag">newest first</span></h2>
+      <div id="expenses"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>Payments already made <span class="tag">subtracted from what people owe</span></h2>
-    <div id="payments"></div>
+  <div class="tab-page" data-tab="pay">
     <form class="pay-row add" data-form="addPayment">
       <div class="form-title">Record a payment</div>
       <div class="pay-who">
@@ -263,30 +265,59 @@
       <label class="datebox"><span class="ph">Date</span><input class="field" type="date" id="payDate" aria-label="Date of payment"></label>
       <button type="submit" class="btn">Add payment</button>
     </form>
-  </section>
+    <section class="card">
+      <h2>Payments already made <span class="tag">subtracted from what people owe</span></h2>
+      <div id="payments"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Who owes whom</h2>
-      <div class="settle-in"><span>Settle up in</span><div class="seg" id="curSeg" role="group" aria-label="Settle up in"></div></div>
-    </div>
-    <div id="issues"></div>
-    <div id="settlements"></div>
-  </section>
+  <div class="tab-page" data-tab="bal">
+    <section class="card">
+      <div class="card-head">
+        <h2>Who owes whom</h2>
+        <div class="settle-in"><span>Settle up in</span><div class="seg" id="curSeg" role="group" aria-label="Settle up in"></div></div>
+      </div>
+      <div id="issues"></div>
+      <div id="settlements"></div>
+    </section>
+    <section class="card">
+      <h2>Balance per person <span class="tag" id="balCur"></span></h2>
+      <div class="table-wrap">
+      <table class="bal">
+        <thead><tr><th>Person</th><th class="num">Paid</th><th class="num">Owes</th><th class="num">Payments</th><th class="num">Net</th><th>Status</th></tr></thead>
+        <tbody id="balBody"></tbody>
+      </table>
+      </div>
+      <details><summary>Show full calculation</summary><div class="mathblock" id="mathblock"></div></details>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>Balance per person <span class="tag" id="balCur"></span></h2>
-    <div class="table-wrap">
-    <table class="bal">
-      <thead><tr><th>Person</th><th class="num">Paid</th><th class="num">Owes</th><th class="num">Payments</th><th class="num">Net</th><th>Status</th></tr></thead>
-      <tbody id="balBody"></tbody>
-    </table>
-    </div>
-    <details><summary>Show full calculation</summary><div class="mathblock" id="mathblock"></div></details>
-  </section>
+  <div class="tab-page" data-tab="people">
+    <section class="card">
+      <h2>People</h2>
+      <p class="hint">Weight = how many shares this person counts as. Normal person = <b>1</b>. A couple sharing one wallet = <b>2</b>. Edit any weight directly.</p>
+      <div class="cols" id="peopleCols" aria-hidden="true" hidden><span>Name</span><span>Weight</span><span></span></div>
+      <div id="peopleList"></div>
+      <form class="person-row add" data-form="addPerson">
+        <input class="field" id="newPerson" placeholder="Add a name" aria-label="New person's name" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
+        <input class="field ctr" id="newWeight" inputmode="decimal" value="1" aria-label="Weight" autocomplete="off" enterkeyhint="done">
+        <button type="submit" class="btn">Add</button>
+      </form>
+      <details class="more">
+        <summary>Merge or split people</summary>
+        <div id="tools"></div>
+      </details>
+    </section>
+    <section class="card">
+      <h2>Share</h2>
+      <p class="hint">Everyone who opens the link sees the same live data. Transactions split by weight among whoever's ticked; amounts in EUR or USD are converted at the ECB rate for the day of each one.</p>
+      <div class="topbar">
+        <button type="button" class="btn green" data-act="copyLink">🔗 Copy share link</button>
+        <button type="button" class="btn ghost" data-act="resetAll">Clear everything</button>
+      </div>
+    </section>
+  </div>
 </div>
-
-<button type="button" class="fab" data-act="jumpAdd" aria-label="Add an expense">＋ Expense</button>
 
 <script>
 'use strict';
@@ -604,7 +635,7 @@ function amongChecklist(e) {
   }).join('');
 }
 function renderExpenses() {
-  morph($('expenses'), state.expenses.length ? state.expenses.map(e => { const id = esc(e.id); return `
+  morph($('expenses'), state.expenses.length ? state.expenses.slice().reverse().map(e => { const id = esc(e.id); return `
     <div class="exp-card" data-key="${id}">
       <div class="exp-head">
         <div class="a-desc">
@@ -621,10 +652,10 @@ function renderExpenses() {
       ${fxNote(e)}
       <div class="side-label">Split among <button type="button" class="mini" data-act="exp.all" data-id="${id}">all</button><button type="button" class="mini" data-act="exp.none" data-id="${id}">none</button></div>
       <div class="chks">${amongChecklist(e)}</div>
-    </div>`; }).join('') : '<div class="empty">No expenses yet — add one below.</div>');
+    </div>`; }).join('') : '<div class="empty">Nothing yet — add the first one above.</div>');
 }
 function renderPayments() {
-  morph($('payments'), state.payments.length ? state.payments.map(p => { const id = esc(p.id); return `
+  morph($('payments'), state.payments.length ? state.payments.slice().reverse().map(p => { const id = esc(p.id); return `
     <div class="pay-row" data-key="${id}">
       <div class="pay-who">
         <select class="field from" aria-label="Paid from" data-act="pay.from" data-id="${id}">${personOptions(p.from)}</select>
@@ -747,6 +778,7 @@ function doSplit() {
 function addExpense() {
   const desc = $('newExpDesc').value.trim(), amount = num($('newExpAmount').value);
   if (!desc || !(amount>0)) { alert('Enter a description and a positive amount.'); return; }
+  if (!state.people.length) { alert('Add people first (People tab), so there is someone to split with.'); setTab('people'); return; }
   const date = $('newExpDate').value;
   state.expenses.push({ id: uid(), date: isISO(date) ? date : '', desc, amount, cur: isCur($('newExpCur').value) ? $('newExpCur').value : state.currency,
     by: personById($('newExpBy').value) ? $('newExpBy').value : '', among: state.people.map(p=>p.id) });
@@ -814,15 +846,15 @@ function copyLink() {
   else prompt('Copy this link:', url);
   setTimeout(() => renderStatus(''), 2500);
 }
-function jumpAdd() {
-  // jump first, then focus: an animated scroll fights the keyboard sliding in on phones
-  $('expForm').scrollIntoView({ block:'center' });
-  $('newExpDesc').focus({ preventScroll:true });
+function setTab(t) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.arg === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  window.scrollTo(0, 0);
 }
 
 /* ---------- events (delegated, so re-rendered rows need no re-wiring) ---------- */
 const ACT = {
-  copyLink, resetAll, jumpAdd, retryRates, merge: doMerge, split: doSplit,
+  copyLink, resetAll, retryRates, tab: (el, id, arg) => setTab(arg), merge: doMerge, split: doSplit,
   setCur: (el, id, arg) => setCurrency(arg),
   'person.name': (el, id) => renamePerson(id, el.value),
   'person.weight': (el, id) => editWeight(id, el.value),
@@ -871,7 +903,6 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('focusin', ev => document.body.classList.toggle('typing', isTextEntry(ev.target)));
 document.addEventListener('focusout', () => document.body.classList.remove('typing'));
-if ('IntersectionObserver' in window) new IntersectionObserver(es => document.body.classList.toggle('form-in-view', es[es.length-1].isIntersecting)).observe($('expForm'));
 
 /* ---------- persistence ---------- */
 function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
@@ -905,6 +936,7 @@ async function saveRates(rates) {
     if (j.rev === localRev + 1) localRev = j.rev;     // nothing else changed meanwhile, so no refresh needed
   } catch(e){}
 }
+const isEmptyState = s => !s || !((s.people||[]).length || (s.expenses||[]).length || (s.payments||[]).length);
 function applyServer(s) { const mine = state.rates; state = normalize(s); state.rates = Object.assign({}, mine, state.rates); localRev = s.rev || 0; }
 async function poll() {
   if (!apiAvailable || saving || saveTimer || document.hidden) return;
@@ -913,15 +945,32 @@ async function poll() {
     const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) return;
     const s = await r.json();
     if (saving || saveTimer || dirty) return;         // an edit landed while we were asking; let it save first
+    if ((s.rev||0) < localRev && isEmptyState(s) && !isEmptyState(state)) {   // the server lost its data (e.g. a redeploy): put ours back
+      renderStatus('Server data was reset — restoring from this device…'); dirty = true; doSave(); return;
+    }
     if ((s.rev||0) !== localRev) { applyServer(s); saveLocal(); render(); }
   } catch(e){}
 }
 async function init() {
-  try { const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) throw 0; const s = await r.json(); apiAvailable = true; applyServer(s); }
+  let restore = false;
+  try {
+    const r = await fetch('/api/state', { cache:'no-store' }); if (!r.ok) throw 0;
+    const s = await r.json(), mine = loadLocal(); apiAvailable = true;
+    // An empty server while this device still holds data means the server lost it (a redeploy without a volume).
+    // A brand-new data file (rev 0) is restored automatically; otherwise ask, since someone may have cleared it on purpose.
+    if (isEmptyState(s) && !isEmptyState(mine)) {
+      const n = normalize(mine);
+      restore = !(s.rev > 0) || confirm(`The shared data is empty, but this device still has a copy (${n.people.length} people, ${n.expenses.length} transactions, ${n.payments.length} payments).\n\nRestore it for everyone?`);
+      if (restore) { state = n; localRev = s.rev || 0; }
+      else { try { localStorage.setItem(LS_KEY + '.backup', JSON.stringify(mine)); } catch(e){} }
+    }
+    if (!restore) { applyServer(s); saveLocal(); }    // every device that opens the link keeps a copy
+  }
   catch(e) { apiAvailable = false; state = normalize(loadLocal()); }
   morph($('newExpCur'), curOptions(state.currency)); morph($('payCur'), curOptions(state.currency));
   $('newExpDate').value = $('payDate').value = todayISO();
   render();
+  if (restore) { renderStatus('Restoring data from this device…'); doSave(); }
   if (apiAvailable) {
     setInterval(poll, 6000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
